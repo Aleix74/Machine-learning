@@ -148,5 +148,13 @@ def main():
 
     print(f'Accuracy of ResNet-18D with Bag of Tricks: {100 * correct / total:.2f} %')
 
+    plt.figure(figsize=(10, 5))
+    plt.plot(loss_history, label='Training Loss (Final Optimized)')
+    plt.title('Configuration D: Training Loss over 50 Epochs')
+    plt.xlabel('Iterations (per 100 batches)')
+    plt.ylabel('Loss')
+    plt.legend(); plt.grid(True)
+    plt.savefig('loss_plot_D.png')
+
 if __name__ == '__main__':
     main()
