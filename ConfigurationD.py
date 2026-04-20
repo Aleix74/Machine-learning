@@ -26,7 +26,6 @@ class BasicBlockD(nn.Module):
         
         self.downsample = None
         if stride != 1 or inplanes != planes:
-            # FIX: Conditional pooling based on stride
             self.downsample = nn.Sequential(
                 nn.AvgPool2d(kernel_size=stride, stride=stride) if stride > 1 else nn.Identity(),
                 nn.Conv2d(inplanes, planes, kernel_size=1, stride=1, bias=False),
@@ -103,6 +102,9 @@ def main():
     scheduler = optim.lr_scheduler.CosineAnnealingLR(optimizer, T_max=epochs)
     scaler = torch.amp.GradScaler('cuda') 
 
+    # --- ADDED: Loss history list ---
+    loss_history = []
+
     print("Starting Training (Config D: ResNet-D + AMP + Augmentation + Cosine)...")
     start_time = time.time()
 
@@ -121,9 +123,11 @@ def main():
             scaler.update()
 
             running_loss += loss.item()
-            # This part controls the [Epoch, Batch] output you want
             if i % 100 == 99:
-                print(f'[{epoch + 1}, {i + 1:5d}] loss: {running_loss / 100:.3f}')
+                avg_loss = running_loss / 100
+                print(f'[{epoch + 1}, {i + 1:5d}] loss: {avg_loss:.3f}')
+                # --- ADDED: Append to history ---
+                loss_history.append(avg_loss)
                 running_loss = 0.0
 
         current_lr = optimizer.param_groups[0]['lr']
@@ -132,6 +136,17 @@ def main():
 
     total_duration = time.time() - start_time
     print(f'Finished Training (ResNet-D). Total time: {total_duration:.2f} seconds')
+
+    # --- ADDED: Plotting code ---
+    plt.figure(figsize=(10, 5))
+    plt.plot(loss_history, label='Training Loss (Final Optimized)')
+    plt.title('Configuration D: Training Loss over 50 Epochs')
+    plt.xlabel('Iterations (per 100 batches)')
+    plt.ylabel('Loss')
+    plt.legend()
+    plt.grid(True)
+    plt.savefig('loss_plot_D.png')
+    print("Plot saved as loss_plot_D.png")
 
     # EVALUATION
     net.eval()
@@ -147,14 +162,6 @@ def main():
             correct += (predicted == labels).sum().item()
 
     print(f'Accuracy of ResNet-18D with Bag of Tricks: {100 * correct / total:.2f} %')
-
-    plt.figure(figsize=(10, 5))
-    plt.plot(loss_history, label='Training Loss (Final Optimized)')
-    plt.title('Configuration D: Training Loss over 50 Epochs')
-    plt.xlabel('Iterations (per 100 batches)')
-    plt.ylabel('Loss')
-    plt.legend(); plt.grid(True)
-    plt.savefig('loss_plot_D.png')
 
 if __name__ == '__main__':
     main()
